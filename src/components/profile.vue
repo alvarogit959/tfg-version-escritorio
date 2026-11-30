@@ -151,7 +151,12 @@
 </template>
 
 <script>
-import { apiJson, eventIdentifier, resolveImageUrl } from "../utils/api.js";
+import {
+  apiFetch,
+  apiJson,
+  eventIdentifier,
+  resolveImageUrl,
+} from "../utils/api.js";
 
 export default {
   name: "profile-view",
@@ -282,8 +287,6 @@ export default {
         try {
           await apiJson(`/events/${eventMongoId}/conversation/leave`, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ userId: this.userId }),
           });
         } catch (chatError) {
           console.error("Error saliendo del chat del evento:", chatError);
@@ -326,8 +329,8 @@ export default {
         const formData = new FormData();
         formData.append("image", file);
 
-        const res = await fetch(
-          `http://localhost:5000/users/${this.userId}/profile-image`,
+        const res = await apiFetch(
+          `/users/${this.userId}/profile-image`,
           { method: "POST", body: formData }
         );
         const data = await res.json();

@@ -40,6 +40,8 @@ npm install multer
 
 npm install
 
+Define `VUE_APP_MAPBOX_ACCESS_TOKEN` y `MONGODB_URI` en `.env.local`; hay una plantilla en `.env.example`. El token público de Mapbox se incluye en el frontend, así que debe restringirse desde la cuenta de Mapbox.
+
 npm install -g @vue/cli
 
 npm install --save-dev electron   

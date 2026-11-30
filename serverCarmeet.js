@@ -1,14 +1,16 @@
+const path = require("path");
 require("dotenv").config();
+require("dotenv").config({ path: path.join(__dirname, ".env.local") });
 
 const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
 const http = require("http");
 const bcrypt = require("bcrypt");
+const crypto = require("crypto");
 const { Server } = require("socket.io");
 const { createClient } = require("redis");
 
-const path = require('path');
 const fs = require("fs");
 const multer = require("multer");
 const app = express();
@@ -132,9 +134,11 @@ const io = new Server(server, {
 });
 //CONEXION MONGO
 //CREAR .env PARA PROTEGER LOS CREDENCIALES DE MONGODB========================================
-mongoose.connect(
-  "mongodb+srv://alvarod_db_user:olcRRV7HkAyGSgPY@mapcluster.nupzwwf.mongodb.net/MapDatabase?retryWrites=true&w=majority&appName=MapCluster"
-)
+if (!process.env.MONGODB_URI) {
+  throw new Error("MONGODB_URI must be configured in the environment");
+}
+
+mongoose.connect(process.env.MONGODB_URI)
   .then(() => console.log("Conectado a MongoDB Atlas"))
   .catch((err) => console.error("Error de conexión:", err));
 
@@ -325,6 +329,70 @@ const userSchema = new mongoose.Schema({
 });
 
 const User = mongoose.model("User", userSchema);
+
+const authSessionSchema = new mongoose.Schema({
+  tokenHash: {
+    type: String,
+    required: true,
+    unique: true,
+  },
+  userId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "User",
+    required: true,
+  },
+  expiresAt: {
+    type: Date,
+    required: true,
+    index: { expires: 0 },
+  },
+});
+
+const AuthSession = mongoose.model("AuthSession", authSessionSchema);
+
+const requireAuth = async (req, res, next) => {
+  const authorization = req.get("authorization") || "";
+  const match = authorization.match(/^Bearer ([a-f0-9]{64})$/i);
+  if (!match) {
+    return res.status(401).json({ error: "Debes iniciar sesión" });
+  }
+
+  try {
+    const tokenHash = crypto
+      .createHash("sha256")
+      .update(match[1])
+      .digest("hex");
+    const session = await AuthSession.findOne({
+      tokenHash,
+      expiresAt: { $gt: new Date() },
+    }).populate("userId", "role");
+
+    if (!session?.userId) {
+      return res.status(401).json({ error: "Sesión inválida o caducada" });
+    }
+
+    req.authSession = session;
+    req.authUser = session.userId;
+    return next();
+  } catch (error) {
+    console.error("Error validando sesión:", error);
+    return res.status(500).json({ error: "Error validando la sesión" });
+  }
+};
+
+const requireAdmin = (req, res, next) => {
+  if (req.authUser?.role !== "admin") {
+    return res.status(403).json({ error: "Solo administradores pueden realizar esta acción" });
+  }
+  return next();
+};
+
+const requireSelfParam = (paramName) => (req, res, next) => {
+  if (String(req.authUser?._id) !== String(req.params[paramName])) {
+    return res.status(403).json({ error: "No puedes modificar otra cuenta" });
+  }
+  return next();
+};
 
 const friendRequestSchema = new mongoose.Schema({
   from: {
@@ -544,16 +612,15 @@ app.post("/routes", async (req, res) => {
 });
 
 // DELETE route
-app.delete("/routes/:routeId", async (req, res) => {
+app.delete("/routes/:routeId", requireAuth, async (req, res) => {
   try {
-    const { userId } = req.body;
+    const userId = String(req.authUser._id);
     const route = await Route.findById(req.params.routeId);
     if (!route) {
       return res.status(404).json({ error: "Ruta no encontrada" });
     }
 
-    const user = await User.findById(userId).select("role");
-    const isAdmin = user?.role === "admin";
+    const isAdmin = req.authUser.role === "admin";
     const isCreator = route.creatorId.toString() === userId;
 
     if (!isAdmin && !isCreator) {
@@ -644,8 +711,17 @@ app.post("/login", async (req, res) => {
     user.status = true;
     await user.save();
 
+    const token = crypto.randomBytes(32).toString("hex");
+    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    await AuthSession.create({
+      tokenHash: crypto.createHash("sha256").update(token).digest("hex"),
+      userId: user._id,
+      expiresAt,
+    });
+
     res.status(200).json({
       message: "Login exitoso",
+      token,
       user: {
         id: user._id,
         username: user.username,
@@ -660,6 +736,29 @@ app.post("/login", async (req, res) => {
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: "Error en el servidor" });
+  }
+});
+
+app.get("/auth/me", requireAuth, async (req, res) => {
+  try {
+    const user = await User.findById(req.authUser._id).select("-passwordHash");
+    if (!user) {
+      return res.status(401).json({ error: "La cuenta ya no existe" });
+    }
+
+    res.status(200).json({
+      id: user._id,
+      username: user.username,
+      email: user.email,
+      role: user.role,
+      location: user.location,
+      profileImage: user.profileImage,
+      bio: user.bio,
+      status: user.status,
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Error obteniendo la sesión" });
   }
 });
 
@@ -805,6 +904,17 @@ const isEventModerator = (event, userId) => {
   });
 };
 
+const isEventParticipant = (event, user) => {
+  if (!event || !user) return false;
+  const userId = user._id.toString();
+  return (
+    isEventModerator(event, userId) ||
+    (event.attendees || []).some((attendee) =>
+      [userId, user.username, user.email].includes(attendee)
+    )
+  );
+};
+
 const isAdminUser = async (userId) => {
   if (!userId) return false;
   const user = await User.findById(userId).select("role");
@@ -886,14 +996,8 @@ app.get("/api/location", async (req, res) => {
 });
 
 //Listar usuarios
-app.get("/users", async (req, res) => {
+app.get("/users", requireAuth, requireAdmin, async (req, res) => {
   try {
-    const { adminId } = req.query;
-
-    if (!adminId || !(await isAdminUser(adminId))) {
-      return res.status(403).json({ error: "Solo administradores pueden listar usuarios" });
-    }
-
     const users = await User.find().select("-passwordHash").sort({ createdAt: -1 });
     res.status(200).json(users.map(formatUserResponse));
   } catch (error) {
@@ -955,7 +1059,7 @@ app.get("/users/:userId", async (req, res) => {
   }
 });
 
-app.patch("/users/:userId", async (req, res) => {
+app.patch("/users/:userId", requireAuth, requireSelfParam("userId"), async (req, res) => {
   try {
     const { username, profileImage, bio } = req.body;
     const { userId } = req.params;
@@ -992,6 +1096,8 @@ app.patch("/users/:userId", async (req, res) => {
 
 app.post(
   "/users/:userId/profile-image",
+  requireAuth,
+  requireSelfParam("userId"),
   uploadProfileImage.single("image"),
   async (req, res) => {
     try {
@@ -1040,7 +1146,11 @@ app.post(
   }
 );
 
-app.get("/users/:userId/relationship/:otherUserId", async (req, res) => {
+app.get(
+  "/users/:userId/relationship/:otherUserId",
+  requireAuth,
+  requireSelfParam("userId"),
+  async (req, res) => {
   try {
     const { userId, otherUserId } = req.params;
 
@@ -1075,7 +1185,11 @@ app.get("/users/:userId/relationship/:otherUserId", async (req, res) => {
   }
 });
 
-app.get("/users/:userId/friends", async (req, res) => {
+app.get(
+  "/users/:userId/friends",
+  requireAuth,
+  requireSelfParam("userId"),
+  async (req, res) => {
   try {
     const user = await User.findById(req.params.userId)
       .select("friends")
@@ -1096,7 +1210,11 @@ app.get("/users/:userId/friends", async (req, res) => {
   }
 });
 
-app.get("/users/:userId/friend-requests", async (req, res) => {
+app.get(
+  "/users/:userId/friend-requests",
+  requireAuth,
+  requireSelfParam("userId"),
+  async (req, res) => {
   try {
     const userId = req.params.userId;
 
@@ -1134,7 +1252,11 @@ app.get("/users/:userId/friend-requests", async (req, res) => {
   }
 });
 
-app.post("/users/:userId/friend-requests", async (req, res) => {
+app.post(
+  "/users/:userId/friend-requests",
+  requireAuth,
+  requireSelfParam("userId"),
+  async (req, res) => {
   try {
     const fromId = req.params.userId;
     const { toUserId, username } = req.body;
@@ -1221,13 +1343,14 @@ app.post("/users/:userId/friend-requests", async (req, res) => {
   }
 });
 
-app.patch("/friend-requests/:requestId", async (req, res) => {
+app.patch("/friend-requests/:requestId", requireAuth, async (req, res) => {
   try {
-    const { userId, action } = req.body;
+    const userId = String(req.authUser._id);
+    const { action } = req.body;
 
-    if (!userId || !["accept", "decline"].includes(action)) {
+    if (!["accept", "decline"].includes(action)) {
       return res.status(400).json({
-        error: "userId y action (accept|decline) son obligatorios",
+        error: "action (accept|decline) es obligatorio",
       });
     }
 
@@ -1270,7 +1393,11 @@ app.patch("/friend-requests/:requestId", async (req, res) => {
   }
 });
 //Deletefriend
-app.delete("/users/:userId/friends/:friendId", async (req, res) => {
+app.delete(
+  "/users/:userId/friends/:friendId",
+  requireAuth,
+  requireSelfParam("userId"),
+  async (req, res) => {
   try {
     const { userId, friendId } = req.params;
 
@@ -1289,7 +1416,11 @@ app.delete("/users/:userId/friends/:friendId", async (req, res) => {
 });
 
 //Conversaciones eventos
-app.get("/users/:userId/conversations/event", async (req, res) => {
+app.get(
+  "/users/:userId/conversations/event",
+  requireAuth,
+  requireSelfParam("userId"),
+  async (req, res) => {
   try {
     const userId = new mongoose.Types.ObjectId(req.params.userId);
 
@@ -1336,13 +1467,22 @@ app.get("/users/:userId/conversations/event", async (req, res) => {
 });
 
 //get obtain conversation
-app.post("/events/:eventId/conversation", async (req, res) => {
+app.post("/events/:eventId/conversation", requireAuth, async (req, res) => {
   try {
     const { eventId } = req.params;
 
     const event = await findEventByIdentifier(eventId);
     if (!event) {
       return res.status(404).json({ error: "Evento no encontrado" });
+    }
+
+    const user = await User.findById(req.authUser._id).select(
+      "username email"
+    );
+    if (!isEventParticipant(event, user)) {
+      return res.status(403).json({
+        error: "Solo asistentes y moderadores pueden acceder al chat del evento",
+      });
     }
 
     let conversation = await Conversation.findOne({
@@ -1385,14 +1525,10 @@ app.post("/events/:eventId/conversation", async (req, res) => {
   }
 });
 
-app.post("/events/:eventId/conversation/leave", async (req, res) => {
+app.post("/events/:eventId/conversation/leave", requireAuth, async (req, res) => {
   try {
     const { eventId } = req.params;
-    const { userId } = req.body;
-
-    if (!userId) {
-      return res.status(400).json({ error: "userId es obligatorio" });
-    }
+    const userId = String(req.authUser._id);
 
     const event = await findEventByIdentifier(eventId);
     if (!event) {
@@ -1405,6 +1541,15 @@ app.post("/events/:eventId/conversation/leave", async (req, res) => {
     });
 
     if (conversation) {
+      const isParticipant = conversation.participants.some(
+        (participant) => participant.toString() === userId
+      );
+      if (!isParticipant) {
+        return res.status(403).json({
+          error: "No perteneces a la conversación del evento",
+        });
+      }
+
       conversation.participants = conversation.participants.filter(
         (p) => p.toString() !== userId
       );
@@ -1418,18 +1563,26 @@ app.post("/events/:eventId/conversation/leave", async (req, res) => {
   }
 });
 
-app.post("/events/:eventId/conversation/join", async (req, res) => {
+app.post(
+  "/events/:eventId/conversation/join",
+  requireAuth,
+  async (req, res) => {
   try {
     const { eventId } = req.params;
-    const { userId } = req.body;
-
-    if (!userId) {
-      return res.status(400).json({ error: "userId es obligatorio" });
-    }
+    const userId = String(req.authUser._id);
 
     const event = await findEventByIdentifier(eventId);
     if (!event) {
       return res.status(404).json({ error: "Evento no encontrado" });
+    }
+
+    const user = await User.findById(req.authUser._id).select(
+      "username email"
+    );
+    if (!isEventParticipant(event, user)) {
+      return res.status(403).json({
+        error: "Solo asistentes y moderadores pueden acceder al chat del evento",
+      });
     }
 
     let conversation = await Conversation.findOne({
@@ -1464,7 +1617,11 @@ app.post("/events/:eventId/conversation/join", async (req, res) => {
   }
 });
 
-app.get("/users/:userId/conversations/private", async (req, res) => {
+app.get(
+  "/users/:userId/conversations/private",
+  requireAuth,
+  requireSelfParam("userId"),
+  async (req, res) => {
   try {
     const userId = new mongoose.Types.ObjectId(req.params.userId);
 
@@ -1493,7 +1650,11 @@ app.get("/users/:userId/conversations/private", async (req, res) => {
   }
 });
 
-app.post("/users/:userId/conversations/private", async (req, res) => {
+app.post(
+  "/users/:userId/conversations/private",
+  requireAuth,
+  requireSelfParam("userId"),
+  async (req, res) => {
   try {
     const userId = req.params.userId;
     const { friendId } = req.body;
@@ -1523,14 +1684,10 @@ app.post("/users/:userId/conversations/private", async (req, res) => {
   }
 });
 
-app.delete("/users/:userId", async (req, res) => {
+app.delete("/users/:userId", requireAuth, requireAdmin, async (req, res) => {
   try {
-    const adminId = req.query.adminId || req.body?.adminId;
     const targetId = req.params.userId;
-
-    if (!adminId || !(await isAdminUser(adminId))) {
-      return res.status(403).json({ error: "Solo administradores pueden eliminar usuarios" });
-    }
+    const adminId = String(req.authUser._id);
 
     if (adminId === targetId) {
       return res.status(400).json({ error: "No puedes eliminar tu propia cuenta desde el panel admin" });
@@ -1558,7 +1715,11 @@ app.delete("/users/:userId", async (req, res) => {
   }
 });
 //sign in
-app.post("/users/:userId/joined-events/:eventId", async (req, res) => {
+app.post(
+  "/users/:userId/joined-events/:eventId",
+  requireAuth,
+  requireSelfParam("userId"),
+  async (req, res) => {
   try {
     const { userId, eventId } = req.params;
 
@@ -1592,7 +1753,11 @@ app.post("/users/:userId/joined-events/:eventId", async (req, res) => {
 });
 
 //get out of event
-app.delete("/users/:userId/joined-events/:eventId", async (req, res) => {
+app.delete(
+  "/users/:userId/joined-events/:eventId",
+  requireAuth,
+  requireSelfParam("userId"),
+  async (req, res) => {
   try {
     const { userId, eventId } = req.params;
 
@@ -1623,24 +1788,14 @@ app.delete("/users/:userId/joined-events/:eventId", async (req, res) => {
 });
 
 //Logout 
-app.post("/logout", async (req, res) => {
+app.post("/logout", requireAuth, async (req, res) => {
   try {
-    const { userId } = req.body;
-
-    if (!userId) {
-      return res.status(400).json({ error: "ID de usuario requerido" });
-    }
-
-//Find user
-    const user = await User.findByIdAndUpdate(
-      userId,
+    await AuthSession.deleteOne({ _id: req.authSession._id });
+    await User.findByIdAndUpdate(
+      req.authUser._id,
       { status: false },
       { returnDocument: 'after' }
     );
-
-    if (!user) {
-      return res.status(404).json({ error: "Usuario no encontrado" });
-    }
 
     res.status(200).json({
       message: "Logout exitoso"
@@ -1914,21 +2069,16 @@ app.post("/events", async (req, res) => {
 });
 
 //UPDATE event
-app.patch("/events/:eventId", async (req, res) => {
+app.patch("/events/:eventId", requireAuth, async (req, res) => {
   try {
-    const { moderatorId, title, description, type, start, end, location } =
-      req.body;
-
-    if (!moderatorId) {
-      return res.status(400).json({ error: "moderatorId es obligatorio" });
-    }
+    const { title, description, type, start, end, location } = req.body;
 
     const event = await findEventByIdentifier(req.params.eventId);
     if (!event) {
       return res.status(404).json({ error: "Evento no encontrado" });
     }
 
-    if (!(await canManageEvent(event, moderatorId))) {
+    if (!(await canManageEvent(event, req.authUser._id))) {
       return res.status(403).json({ error: "No tienes permiso para editar este evento" });
     }
 
@@ -1954,20 +2104,17 @@ app.patch("/events/:eventId", async (req, res) => {
   }
 });
 
-app.delete("/events/:eventId/attendees/:attendeeId", async (req, res) => {
+app.delete(
+  "/events/:eventId/attendees/:attendeeId",
+  requireAuth,
+  async (req, res) => {
   try {
-    const moderatorId = req.query.moderatorId || req.body?.moderatorId;
-
-    if (!moderatorId) {
-      return res.status(400).json({ error: "moderatorId es obligatorio" });
-    }
-
     const event = await findEventByIdentifier(req.params.eventId);
     if (!event) {
       return res.status(404).json({ error: "Evento no encontrado" });
     }
 
-    if (!(await canManageEvent(event, moderatorId))) {
+    if (!(await canManageEvent(event, req.authUser._id))) {
       return res.status(403).json({
         error: "No tienes permiso para gestionar asistentes",
       });
@@ -1988,20 +2135,14 @@ app.delete("/events/:eventId/attendees/:attendeeId", async (req, res) => {
   }
 });
 
-app.delete("/events/:eventId", async (req, res) => {
+app.delete("/events/:eventId", requireAuth, async (req, res) => {
   try {
-    const moderatorId = req.query.moderatorId || req.body?.moderatorId;
-
-    if (!moderatorId) {
-      return res.status(400).json({ error: "moderatorId es obligatorio" });
-    }
-
     const event = await findEventByIdentifier(req.params.eventId);
     if (!event) {
       return res.status(404).json({ error: "Evento no encontrado" });
     }
 
-    if (!(await canManageEvent(event, moderatorId))) {
+    if (!(await canManageEvent(event, req.authUser._id))) {
       return res.status(403).json({ error: "No tienes permiso para eliminar este evento" });
     }
 
@@ -2185,21 +2326,16 @@ app.post("/forum/:postId/replies", async (req, res) => {
 });
 
 // DELETE forum post (only admin or author)
-app.delete("/forum/:postId", async (req, res) => {
+app.delete("/forum/:postId", requireAuth, async (req, res) => {
   try {
-    const { userId } = req.body;
-
-    if (!userId) {
-      return res.status(400).json({ error: "userId es obligatorio" });
-    }
+    const userId = String(req.authUser._id);
 
     const post = await ForumPost.findById(req.params.postId);
     if (!post) {
       return res.status(404).json({ error: "Post no encontrado" });
     }
 
-    const user = await User.findById(userId).select("role");
-    const isAdmin = user?.role === "admin";
+    const isAdmin = req.authUser.role === "admin";
     const isAuthor = post.author.toString() === userId.toString();
 
     if (!isAdmin && !isAuthor) {
@@ -2216,13 +2352,12 @@ app.delete("/forum/:postId", async (req, res) => {
 });
 
 // DELETE a reply (only admin or reply author)
-app.delete("/forum/:postId/replies/:replyId", async (req, res) => {
+app.delete(
+  "/forum/:postId/replies/:replyId",
+  requireAuth,
+  async (req, res) => {
   try {
-    const { userId } = req.body;
-
-    if (!userId) {
-      return res.status(400).json({ error: "userId es obligatorio" });
-    }
+    const userId = String(req.authUser._id);
 
     const post = await ForumPost.findById(req.params.postId);
     if (!post) {
@@ -2234,8 +2369,7 @@ app.delete("/forum/:postId/replies/:replyId", async (req, res) => {
       return res.status(404).json({ error: "Respuesta no encontrada" });
     }
 
-    const user = await User.findById(userId).select("role");
-    const isAdmin = user?.role === "admin";
+    const isAdmin = req.authUser.role === "admin";
     const isReplyAuthor = reply.author.toString() === userId.toString();
 
     if (!isAdmin && !isReplyAuthor) {
@@ -2302,7 +2436,7 @@ io.on("connection", (socket) => {
 });
 
 //INICAR SERVIDOR ==================== IP ADECUADA??
-const PORT = 5000;
+const PORT = Number(process.env.PORT) || 5000;
 server.listen(PORT, "0.0.0.0", () => {
   console.log(`Servidor Express corriendo en http://localhost:${PORT}`);
   console.log(`Servidor WebSocket corriendo en ws://localhost:${PORT}`);

@@ -1,6 +1,6 @@
 const { spawn } = require('child_process');
 const path = require('path');
-const isDev = require('electron-is-dev');
+
 
 const vueProcess = spawn('npm', ['run', 'serve'], {
   cwd: __dirname,
@@ -11,7 +11,7 @@ const vueProcess = spawn('npm', ['run', 'serve'], {
 //await or it blows up
 setTimeout(() => {
   const electronProcess = spawn('electron', ['.'], {
-    cwd: path.join(__dirname, 'dist_electron'),
+    cwd: path.join(__dirname, 'dist_electron', 'bundled'),
     stdio: 'inherit',
     shell: true
   });

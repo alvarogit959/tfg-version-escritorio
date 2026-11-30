@@ -391,7 +391,6 @@ export default {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            moderatorId: this.userId,
             title: this.editForm.title.trim(),
             type: this.editForm.type,
             description: this.editForm.description.trim(),
@@ -433,9 +432,7 @@ export default {
 
       try {
         const updated = await apiJson(
-          `/events/${eventId}/attendees/${encodeURIComponent(
-            attendee.id,
-          )}?moderatorId=${this.userId}`,
+          `/events/${eventId}/attendees/${encodeURIComponent(attendee.id)}`,
           { method: "DELETE" },
         );
 
@@ -468,8 +465,6 @@ export default {
         try {
           await apiJson(`/events/${eventMongoId}/conversation/leave`, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ userId: this.userId }),
           });
         } catch (chatError) {
           console.error("Error saliendo del chat del evento:", chatError);

@@ -430,11 +430,7 @@ export default {
     async deletePost(post) {
       this.deletingPost = true;
       try {
-        await apiJson(`/forum/${post._id}`, {
-          method: "DELETE",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ userId: userIdFrom(this.currentUser) }),
-        });
+        await apiJson(`/forum/${post._id}`, { method: "DELETE" });
         this.posts = this.posts.filter((p) => p._id !== post._id);
         if (this.selectedPost?._id === post._id) {
           this.closeDetail();

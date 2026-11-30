@@ -190,8 +190,7 @@
 <script>
 import { apiJson } from "../utils/api.js";
 
-const MAPBOX_TOKEN =
-  "pk.eyJ1IjoiYWx2YXJvZCIsImEiOiJjbXBiemtremUwMmV3MnFzYjd6d3c1c291In0.SgpTdV6EiabbSeRDcXg24w";
+const MAPBOX_TOKEN = process.env.VUE_APP_MAPBOX_ACCESS_TOKEN;
 
 export default {
   name: "new-route-view",

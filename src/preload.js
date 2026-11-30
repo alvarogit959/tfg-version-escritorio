@@ -7,3 +7,7 @@ contextBridge.exposeInMainWorld('electron', {
 });
 console.log("Preload funcionandoo");
 
+
+contextBridge.exposeInMainWorld("electronAPI", {
+  openExternal: (url) => ipcRenderer.invoke("open-external", url)
+});

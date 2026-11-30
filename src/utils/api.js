@@ -17,8 +17,16 @@ export function resolveImageUrl(imagePath, cacheBust = false) {
   return url;
 }
 
+export function apiFetch(path, options = {}) {
+  const headers = new Headers(options.headers || {});
+  const token = localStorage.getItem("authToken");
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+
+  return fetch(`${API_BASE}${path}`, { ...options, headers });
+}
+
 export async function apiJson(path, options = {}) {
-  const res = await fetch(`${API_BASE}${path}`, options);
+  const res = await apiFetch(path, options);
   const text = await res.text();
 
   let data = {};

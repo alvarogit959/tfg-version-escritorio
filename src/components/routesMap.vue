@@ -73,6 +73,11 @@
             >
               {{ copyButtonClicked ? "Copiado!" : "Copiar información" }}
             </button>
+            <button
+            type="button"
+              class="route-share-btn" @click="shareRouteByGmail">
+              Compartir por Gmail
+            </button>
           </div>
 
           <div
@@ -209,8 +214,7 @@ import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { apiJson } from "../utils/api.js";
 
-mapboxgl.accessToken =
-  "pk.eyJ1IjoiYWx2YXJvZCIsImEiOiJjbXBiemtremUwMmV3MnFzYjd6d3c1c291In0.SgpTdV6EiabbSeRDcXg24w";
+mapboxgl.accessToken = process.env.VUE_APP_MAPBOX_ACCESS_TOKEN;
 
 export default {
   name: "routes-map-view",
@@ -423,15 +427,15 @@ export default {
         return `${name}${coordinates}${description}`;
       };
 
-      const lines = [`Ruta: ${route.title}`];
-      if (route.description) lines.push(`Descripción: ${route.description}`);
+      const lines = [`Has sido invitado a una ruta de CarMeetClub!\n Ruta: ${route.title}`];
+      if (route.description) lines.push(` ${route.description}`);
       lines.push(`Inicio: ${pointText(route.start, "Inicio")}`);
       (route.stops || []).forEach((stop, index) => {
         lines.push(`Parada ${index + 1}: ${pointText(stop, "Parada")}`);
       });
       lines.push(`Destino: ${pointText(route.end, "Destino")}`);
       if (route.offroad) lines.push("Ruta offroad");
-      lines.push("Compartido desde CarMeet Club");
+      lines.push("Compartido desde CarMeet Club, descarga nuestra app desde la pagina oficial: https://carmeetclub.com o en android https://play.google.com/store/apps/details?id=com.carmeetclub.app");
       return lines.join("\n");
     },
 
@@ -499,6 +503,43 @@ export default {
         this.showNotification("No se pudo copiar la información", "error");
       }
     },
+//SHARE IN GMAIL ROUTE
+
+async shareRouteByGmail() {
+  if (!this.routeDetail) return;
+
+  try {
+    const subject = "Información de ruta";
+    const body = this.routeInfoText(this.routeDetail);
+
+    const gmailUrl = new URL("https://mail.google.com/mail/");
+
+    gmailUrl.searchParams.set("view", "cm");
+    gmailUrl.searchParams.set("fs", "1");
+    gmailUrl.searchParams.set("su", subject);
+    gmailUrl.searchParams.set("body", body);
+
+    await window.electronAPI.openExternal(gmailUrl.toString());
+
+    this.showNotification(
+      "Abriendo Gmail",
+      "success"
+    );
+
+  } catch (error) {
+    console.error("Error opening Gmail:", error);
+
+    this.showNotification(
+      "No se pudo abrir Gmail",
+      "error"
+    );
+  }
+},
+
+
+
+
+
 
     canDeleteRoute(route) {
       if (!this.currentUser) return false;
@@ -513,11 +554,7 @@ export default {
     async deleteRoute(route) {
       if (!confirm(`¿Eliminar la ruta "${route.title}"?`)) return;
       try {
-        await apiJson(`/routes/${route._id}`, {
-          method: "DELETE",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ userId: this.currentUser?.id }),
-        });
+        await apiJson(`/routes/${route._id}`, { method: "DELETE" });
         this.routes = this.routes.filter((r) => r._id !== route._id);
         if (this.selectedRouteId === route._id) {
           this.selectedRouteId = this.routes[0]?._id || null;
@@ -739,7 +776,7 @@ export default {
           color: white;
           font-size: ${isSelected ? 13 : 11}px;
           font-weight: 700;
-          transition: all 0.2s ease;
+          transition: background-color 0.2s ease, box-shadow 0.2s ease;
         `;
         el.textContent = route.title.charAt(0).toUpperCase();
 

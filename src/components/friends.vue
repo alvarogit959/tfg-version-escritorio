@@ -223,7 +223,7 @@ export default {
         const data = await apiJson(`/friend-requests/${requestId}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ userId: this.userId, action }),
+          body: JSON.stringify({ action }),
         });
         this.showNotification(data.message, "success");
         await this.loadAll();

@@ -539,7 +539,7 @@ export default {
 
     async loadUsers() {
       try {
-        this.users = await apiJson(`/users?adminId=${this.adminId}`);
+        this.users = await apiJson("/users");
       } catch (error) {
         this.showNotification(error.message, "error");
         this.users = [];
@@ -596,7 +596,6 @@ export default {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            moderatorId: this.adminId,
             title: this.editForm.title.trim(),
             type: this.editForm.type,
             description: this.editForm.description.trim(),
@@ -628,7 +627,7 @@ export default {
 
       this.deletingEventId = eventId;
       try {
-        await apiJson(`/events/${eventId}?moderatorId=${this.adminId}`, {
+        await apiJson(`/events/${eventId}`, {
           method: "DELETE",
         });
         this.events = this.events.filter((e) => this.eventKey(e) !== eventId);
@@ -648,9 +647,7 @@ export default {
       this.removingAttendee = this.removeKey(event, attendee);
       try {
         await apiJson(
-          `/events/${eventId}/attendees/${encodeURIComponent(
-            attendee.id,
-          )}?moderatorId=${this.adminId}`,
+          `/events/${eventId}/attendees/${encodeURIComponent(attendee.id)}`,
           { method: "DELETE" },
         );
         await this.loadAttendees(event);
@@ -674,7 +671,7 @@ export default {
 
       this.deletingUserId = user.id;
       try {
-        await apiJson(`/users/${user.id}?adminId=${this.adminId}`, {
+        await apiJson(`/users/${user.id}`, {
           method: "DELETE",
         });
         this.users = this.users.filter((u) => u.id !== user.id);

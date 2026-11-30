@@ -422,7 +422,12 @@ import UserView from "./user.vue";
 import AdminPanelView from "./adminPanel.vue";
 import FriendsView from "./friends.vue";
 import ForumView from "./forum.vue";
-import { apiJson, isAdminRole, resolveImageUrl } from "../utils/api.js";
+import {
+  apiFetch,
+  apiJson,
+  isAdminRole,
+  resolveImageUrl,
+} from "../utils/api.js";
 import { io } from "socket.io-client";
 const socket = io("http://localhost:5000");
 export default {
@@ -622,14 +627,16 @@ export default {
       this.messages.push(this.processMessage(msg));
     });
 
-    if (savedLoginState === "true" && savedUser) {
-      const user = JSON.parse(savedUser);
-      this.isLoggedIn = user.status === true;
-      this.currentUser = user;
-
-      if (this.isLoggedIn && user.id) {
-        this.refreshCurrentUserFromServer(user.id);
-      }
+    if (
+      savedLoginState === "true" &&
+      savedUser &&
+      localStorage.getItem("authToken")
+    ) {
+      this.restoreSession();
+    } else {
+      localStorage.removeItem("user");
+      localStorage.removeItem("isLoggedIn");
+      localStorage.removeItem("authToken");
     }
   },
 
@@ -766,9 +773,23 @@ export default {
       this.switchView("inicio");
     },
 
+    async restoreSession() {
+      try {
+        const user = await apiJson("/auth/me");
+        this.handleLogin(user);
+      } catch (error) {
+        console.error("Error restaurando la sesión:", error);
+        this.isLoggedIn = false;
+        this.currentUser = null;
+        localStorage.removeItem("user");
+        localStorage.removeItem("isLoggedIn");
+        localStorage.removeItem("authToken");
+      }
+    },
+
     async refreshCurrentUserFromServer(userId) {
       try {
-        const res = await fetch(`http://localhost:5000/users/${userId}`);
+        const res = await apiFetch(`/users/${userId}`);
         if (!res.ok) return;
         const data = await res.json();
         this.currentUser = {
@@ -1057,15 +1078,9 @@ export default {
         .catch((error) => console.error("Error cargando mensajes:", error));
     },
     logout() {
-      const userId = this.currentUser.id;
-
-      fetch("http://localhost:5000/logout", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ userId }),
-      }).catch((error) => console.error("Error en logout:", error));
+      apiJson("/logout", { method: "POST" }).catch((error) =>
+        console.error("Error en logout:", error),
+      );
 
       //Clean
       this.isLoggedIn = false;
@@ -1080,6 +1095,7 @@ export default {
       this.messageInput = "";
       localStorage.removeItem("user");
       localStorage.removeItem("isLoggedIn");
+      localStorage.removeItem("authToken");
       this.switchView("profile");
     },
     toggleChat() {

@@ -1,8 +1,11 @@
 'use strict'
 import path from 'path'
-import { app, protocol, BrowserWindow, ipcMain } from 'electron'
+
+import { app, protocol, BrowserWindow, ipcMain, session, shell } from 'electron'
 import { createProtocol } from 'vue-cli-plugin-electron-builder/lib'
-import installExtension, { VUEJS3_DEVTOOLS } from 'electron-devtools-installer'
+import { VUEJS3_DEVTOOLS } from 'electron-devtools-installer'
+import downloadChromeExtension from 'electron-devtools-installer/dist/downloadChromeExtension'
+
 const isDevelopment = process.env.NODE_ENV !== 'production'
 
 app.commandLine.appendSwitch('enable-features', 'Geolocation')
@@ -12,7 +15,16 @@ protocol.registerSchemesAsPrivileged([
 ])
 
 let win
+ipcMain.handle("open-external", async (event, url) => {
+  if (
+    typeof url !== "string" ||
+    !url.startsWith("https://mail.google.com/")
+  ) {
+    throw new Error("Invalid URL");
+  }
 
+  return shell.openExternal(url);
+});
 async function createWindow() {
   win = new BrowserWindow({
     width: 1080,
@@ -77,7 +89,8 @@ app.on('ready', async () => {
   if (isDevelopment && !process.env.IS_TEST) {
 
     try {
-      await installExtension(VUEJS3_DEVTOOLS)
+      const extensionPath = await downloadChromeExtension(VUEJS3_DEVTOOLS.id)
+      await session.defaultSession.extensions.loadExtension(extensionPath)
     } catch (e) {
       console.error('Vue Devtools failed to install:', e.toString())
     }

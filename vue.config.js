@@ -7,6 +7,7 @@ module.exports = defineConfig({
   },
   pluginOptions: {
     electronBuilder: {
+      mainProcessFile: 'src/background.js',
       preload: 'src/preload.js',
       builderOptions: {
         appId: "com.carmeet.club",

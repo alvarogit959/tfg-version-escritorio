@@ -65,9 +65,12 @@ methods: {
       }
 
       const response = await res.json();
+      if (!response.token) {
+        throw new Error("El servidor no devolvió una sesión válida");
+      }
       const user = response.user;
 
-      //save
+      localStorage.setItem("authToken", response.token);
       localStorage.setItem('user', JSON.stringify(user));
       localStorage.setItem('isLoggedIn', 'true');
 

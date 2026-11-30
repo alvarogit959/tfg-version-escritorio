@@ -106,8 +106,7 @@ import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { apiJson, userIdFrom } from "../utils/api.js";
 
-mapboxgl.accessToken =
-  "pk.eyJ1IjoiYWx2YXJvZCIsImEiOiJjbXBiemtremUwMmV3MnFzYjd6d3c1c291In0.SgpTdV6EiabbSeRDcXg24w";
+mapboxgl.accessToken = process.env.VUE_APP_MAPBOX_ACCESS_TOKEN;
 
 const MAP_STYLE = "mapbox://styles/alvarod/cmpbzx3ho001z01s6bjz3eruc";
 const DEFAULT_CENTER = [-8.7292, 42.2383];

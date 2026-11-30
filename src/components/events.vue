@@ -419,6 +419,7 @@
 
 <script>
 import {
+  apiFetch,
   apiJson,
   eventIdentifier,
   isUpcomingEvent,
@@ -916,8 +917,6 @@ export default {
         try {
           await apiJson(`/events/${eventMongoId}/conversation/join`, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ userId }),
           });
           this.$emit("event-chat-joined", {
             eventId: eventMongoId,
@@ -965,8 +964,8 @@ export default {
 
       try {
         //DELETE
-        const response = await fetch(
-          `http://localhost:5000/users/${userId}/joined-events/${eventId}`,
+        const response = await apiFetch(
+          `/users/${userId}/joined-events/${eventId}`,
           { method: "DELETE" },
         );
 
@@ -1009,8 +1008,6 @@ export default {
         try {
           await apiJson(`/events/${eventMongoId}/conversation/leave`, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ userId }),
           });
         } catch (chatError) {
           console.error("Error saliendo del chat del evento:", chatError);
