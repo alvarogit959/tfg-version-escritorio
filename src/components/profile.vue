@@ -481,11 +481,10 @@ export default {
   align-self: center;
   position: relative;
 
-  background: rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: rgba(63, 58, 58, 0.404);
+ 
+  
   border: 1px solid rgba(255, 255, 255, 0.2);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
   padding: 1.5rem 1.5rem 1.25rem;
 }
 
@@ -493,6 +492,7 @@ export default {
   position: relative;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 1.35rem;
   margin-bottom: 1.25rem;
 }
@@ -605,8 +605,8 @@ export default {
   align-items: center;
   text-align: center;
   padding: 0.85rem 0.75rem;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0.08));
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  
+  
   border-radius: 0.2rem;
 }
 
@@ -636,15 +636,12 @@ export default {
   color: rgba(255, 255, 255, 0.6);
 }
 
-/* ===== Paneles ===== */
 .panel-card {
   align-self: center;
   width: 80%;
-  background: rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(15px);
-  -webkit-backdrop-filter: blur(15px);
+  background: rgba(63, 58, 58, 0.404);
   border: 1px solid rgba(255, 255, 255, 0.2);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+  
   border-radius: 0.2rem;
   padding: 1.25rem 1.35rem;
 }

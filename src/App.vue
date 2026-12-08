@@ -7,12 +7,20 @@
     </div>
   </div>
 
-  <MainView />
+  <MainView v-if="serverConnected === true" />
+  <div
+    v-else-if="serverConnected === false"
+    class="connection-error"
+    role="alert"
+  >
+    Error de conexión con el servidor :(
+  </div>
 </template>
 
 <script>
 import 'leaflet/dist/leaflet.css';
 import MainView from "./components/main.vue";
+import { apiFetch } from "./utils/api.js";
 
 export default {
   name: "App",
@@ -20,9 +28,45 @@ export default {
     MainView,
   },
   data() {
-    return {};
+    return {
+      serverConnected: null,
+      connectionCheckTimer: null,
+      isCheckingConnection: false,
+    };
+  },
+  mounted() {
+    this.checkServerConnection();
+    this.connectionCheckTimer = window.setInterval(
+      this.checkServerConnection,
+      5000
+    );
+  },
+  beforeUnmount() {
+    if (this.connectionCheckTimer !== null) {
+      window.clearInterval(this.connectionCheckTimer);
+    }
   },
   methods: {
+    async checkServerConnection() {
+      if (this.isCheckingConnection) return;
+      this.isCheckingConnection = true;
+
+      const controller = new AbortController();
+      const timeout = window.setTimeout(() => controller.abort(), 5000);
+
+      try {
+        const response = await apiFetch("/events", {
+          method: "HEAD",
+          signal: controller.signal,
+        });
+        this.serverConnected = response.ok;
+      } catch {
+        this.serverConnected = false;
+      } finally {
+        window.clearTimeout(timeout);
+        this.isCheckingConnection = false;
+      }
+    },
     closeWindow() {
       window.electron?.ipcRenderer.send("close-window");
     },
@@ -165,6 +209,20 @@ background: transparent;
 .defaultbutton:active {
   transform: translateY(0);
 }
+.connection-error {
+  position: fixed;
+  top: 2rem;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  color: #fff;
+  font-size: 1.25rem;
+}
+
 .main-content,
 .view-container,
 .chat-panel,

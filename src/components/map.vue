@@ -680,7 +680,7 @@ activateGPS() {
       const descripcion = typeof event.description === "string"
         ? event.description.replace(/<[^>]*>/g, "").slice(0, 120)
         : "";
-  const imageUrl = this.getEventImageUrl(event.id);
+  const imageUrl = `http://localhost:5000${event.image || "/event-images/default.jpg"}`;
       const popupContent = document.createElement("div");
       popupContent.className = "mapbox-popup-content";
       popupContent.innerHTML = `
@@ -727,10 +727,6 @@ activateGPS() {
 
       this.eventMarkers.push({ marker, event });
     },
-getEventImageUrl(eventId) {
-  return `http://localhost:5000/event-images/${eventId}/poster.jpg`;
-},
-
 escapeHtml(text) {
   if (!text) return '';
   const div = document.createElement('div');

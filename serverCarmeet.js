@@ -32,8 +32,8 @@ redisClient
     console.error("Redis no disponible; la cache HTTP queda desactivada:", error);
   });
 
-const CACHE_TTL_SECONDS = 20 * 60; 
-//CHANGE HEREEE TIME SEGUNDOS 
+const CACHE_TTL_SECONDS = 1 * 60; 
+//CHANGE HEREEE TIME SEGUNDOS 1 * 60 = 1 MINUTO
 const cacheResponse = (namespace) => async (req, res, next) => {
   if (!redisClient.isReady) {
     return next();
@@ -81,6 +81,17 @@ const invalidateCache = async (namespace) => {
   } catch (error) {
     console.error(`Error invalidando cache Redis (${namespace}):`, error);
   }
+};
+
+const getEventImage = (eventId) => {
+  const imageDirectory = path.join(__dirname, "event-images", eventId.toString());
+  const extension = [".jpg", ".png"].find((ext) =>
+    fs.existsSync(path.join(imageDirectory, `poster${ext}`))
+  );
+
+  return extension
+    ? `/event-images/${eventId}/poster${extension}`
+    : "/event-images/default.jpg";
 };
 
 //TEST IMAGES SERVER
@@ -1437,15 +1448,7 @@ app.get(
         if (conv.eventId) {
           const event = await Event.findById(conv.eventId);
           if (event) {
-            const posterPath = path.join(
-              __dirname,
-              "event-images",
-              event.id.toString(),
-              "poster.jpg"
-            );
-            image = fs.existsSync(posterPath)
-              ? `/event-images/${event.id}/poster.jpg`
-              : "/event-images/default.jpg";
+            image = getEventImage(event.id);
           }
         }
 
@@ -1959,20 +1962,9 @@ app.get("/events", cacheResponse("events"), async (req, res) => {
     const events = await Event.find().sort({ start: 1 });
 
     const eventsWithImages = filterUpcomingEvents(events).map(event => {
-      const posterPath = path.join(
-        __dirname,
-        "event-images",
-        event.id.toString(),
-        "poster.jpg"
-      );
-
-      const image = fs.existsSync(posterPath)
-        ? `/event-images/${event.id}/poster.jpg`
-        : "/event-images/default.jpg";
-
       return {
         ...event.toObject(),
-        image
+        image: getEventImage(event.id)
       };
     });
 
