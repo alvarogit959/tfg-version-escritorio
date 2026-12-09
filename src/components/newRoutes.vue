@@ -42,7 +42,7 @@
         </label>
       </div>
 
-      <!-- Start point -->
+      <!-- START OF THE ROUTE -->
       <div class="form-group">
         <label>Punto de inicio</label>
         <div class="location-search">
@@ -52,7 +52,11 @@
             placeholder="Buscar lugar de inicio..."
             @keyup.enter.prevent="searchLocation('start')"
           />
-          <button type="button" class="search-btn" @click="searchLocation('start')">
+          <button
+            type="button"
+            class="search-btn"
+            @click="searchLocation('start')"
+          >
             Buscar
           </button>
         </div>
@@ -78,11 +82,13 @@
               class="point-desc-input"
             />
           </div>
-          <button type="button" class="clear-point" @click="clearStart">✕</button>
+          <button type="button" class="clear-point" @click="clearStart">
+            ✕
+          </button>
         </div>
       </div>
 
-      <!-- Stops -->
+      <!-- STOP -->
       <div class="form-group">
         <label>Paradas</label>
         <div class="location-search">
@@ -92,7 +98,11 @@
             placeholder="Buscar parada..."
             @keyup.enter.prevent="searchLocation('stop')"
           />
-          <button type="button" class="search-btn" @click="searchLocation('stop')">
+          <button
+            type="button"
+            class="search-btn"
+            @click="searchLocation('stop')"
+          >
             Buscar
           </button>
         </div>
@@ -108,7 +118,11 @@
           </button>
         </div>
         <ul v-if="form.stops.length" class="stops-list">
-          <li v-for="(stop, index) in form.stops" :key="index" class="stop-item">
+          <li
+            v-for="(stop, index) in form.stops"
+            :key="index"
+            class="stop-item"
+          >
             <span class="point-badge stop">{{ index + 1 }}</span>
             <div class="point-details">
               <span class="stop-name">{{ stop.name }}</span>
@@ -131,7 +145,7 @@
         <p v-else class="hint">Añade paradas intermedias a tu ruta</p>
       </div>
 
-      <!-- End point -->
+      <!-- End of da route -->
       <div class="form-group">
         <label>Punto de destino</label>
         <div class="location-search">
@@ -141,7 +155,11 @@
             placeholder="Buscar lugar de destino..."
             @keyup.enter.prevent="searchLocation('end')"
           />
-          <button type="button" class="search-btn" @click="searchLocation('end')">
+          <button
+            type="button"
+            class="search-btn"
+            @click="searchLocation('end')"
+          >
             Buscar
           </button>
         </div>
@@ -175,11 +193,7 @@
         <button type="button" class="cancel-btn" @click="$emit('cancel')">
           Cancelar
         </button>
-        <button
-          type="submit"
-          class="save-btn"
-          :disabled="saving || !canSave"
-        >
+        <button type="submit" class="save-btn" :disabled="saving || !canSave">
           {{ saving ? "Guardando..." : "Guardar ruta" }}
         </button>
       </div>
@@ -238,14 +252,16 @@ export default {
         type === "start"
           ? this.startSearch
           : type === "stop"
-            ? this.stopSearch
-            : this.endSearch;
+          ? this.stopSearch
+          : this.endSearch;
 
       if (!query.trim()) return;
 
       try {
         const res = await fetch(
-          `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(query)}.json?access_token=${MAPBOX_TOKEN}&limit=5`
+          `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(
+            query,
+          )}.json?access_token=${MAPBOX_TOKEN}&limit=5`,
         );
         const data = await res.json();
 
@@ -361,11 +377,25 @@ export default {
   overflow-y: auto;
   background: linear-gradient(
     135deg,
-    rgba(255, 255, 255, 0.12),
-    rgba(0, 0, 0, 0.726)
+    rgba(0, 0, 0, 0.12),
+    rgba(0, 0, 0, 0.253)
   );
 }
-
+.new-route-container::-webkit-scrollbar {
+  width: 8px;
+}
+.new-route-container::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+}
+.new-route-container::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.28);
+  border-radius: 10px;
+  border: 2px solid rgba(0, 0, 0, 0.15);
+}
+.new-route-container::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.42);
+}
 .new-route-header {
   display: flex;
   align-items: center;
