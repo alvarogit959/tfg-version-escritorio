@@ -791,8 +791,9 @@ escapeHtml(text) {
 <style scoped>
 /*TEST*/
 .view-container{
+  
     width: 100%;
-  max-height: 100vh;
+  height: 100vh;
 }
 
 
@@ -817,14 +818,14 @@ escapeHtml(text) {
 }
 /*FIN   TEST*/
 .mainarea {
-  margin-top: 2.5rem;
+  
   overflow: hidden;
   display: flex;
   justify-content: flex-start;
   flex-direction: column;
   row-gap: 0.1rem;
   width: 100%;
-  max-height: 100vh;
+  height: 100%;
   /*
   background: linear-gradient(
     135deg,
@@ -952,8 +953,8 @@ a {
 
 #map {
   width: 100%;
-  height: 85vh;
-  overflow: hidden;
+  height: 100%;
+  overflow: none;
   touch-action: none;
 }
 #coches{color:#9aa1ff}
@@ -1213,7 +1214,7 @@ a {
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.25);
   border-radius: 0.4rem;
-  padding: 0.8rem;
+  
   min-width: 200px;
   z-index: 100;
   display: flex;
@@ -1281,7 +1282,6 @@ a {
     width: 100%;
     height: 100vh;
     margin: 0;
-    padding-bottom: 1.5rem;
 
   }
 .filters-container{margin-top: 0rem;}
