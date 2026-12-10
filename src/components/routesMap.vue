@@ -587,6 +587,17 @@ async shareRouteByGmail() {
       this.routeMarkers = [];
     },
 
+    clearRouteLine() {
+      if (!this.map) return;
+      const source = this.map.getSource(this.routeLineSourceId);
+      if (source) {
+        source.setData({
+          type: "FeatureCollection",
+          features: [],
+        });
+      }
+    },
+
     getRouteMiddlePoint(route) {
       const coords = this.getRouteCoordinates(route);
       if (coords.length === 0) return null;
@@ -601,6 +612,7 @@ async shareRouteByGmail() {
     async drawSelectedRoute() {
       if (!this.map || !this.map.isStyleLoaded()) return;
       this.clearRouteMarkers();
+      this.clearRouteLine();
 
       const route = this.selectedRoute;
       if (!route) return;
@@ -660,6 +672,13 @@ async shareRouteByGmail() {
         );
         const data = await res.json();
 
+        if (
+          !this.routeDetail ||
+          String(this.routeDetail._id) !== String(route._id)
+        ) {
+          return;
+        }
+
         if (!data.routes || data.routes.length === 0) {
           throw new Error("No se pudo calcular la ruta por carretera");
         }
@@ -704,6 +723,12 @@ async shareRouteByGmail() {
           });
         }
       } catch (error) {
+        if (
+          !this.routeDetail ||
+          String(this.routeDetail._id) !== String(route._id)
+        ) {
+          return;
+        }
         console.error("Error obteniendo ruta por carretera:", error);
         // Fallback: draw straight line if directions API fails
         const geojson = {
@@ -813,6 +838,7 @@ async shareRouteByGmail() {
 
     closeRouteDetail() {
       this.routeDetail = null;
+      this.clearRouteLine();
       this.drawAllRouteMiddlePoints();
     },
 
