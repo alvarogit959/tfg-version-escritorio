@@ -771,7 +771,7 @@ async shareRouteByGmail() {
     },
 
     drawAllRouteMiddlePoints() {
-      if (!this.map || !this.map.isStyleLoaded()) return;
+      if (!this.map) return;
       this.clearRouteMarkers();
 
       if (this.routes.length === 0) return;
@@ -838,6 +838,7 @@ async shareRouteByGmail() {
 
     closeRouteDetail() {
       this.routeDetail = null;
+      this.selectedRouteId = null;
       this.clearRouteLine();
       this.drawAllRouteMiddlePoints();
     },
