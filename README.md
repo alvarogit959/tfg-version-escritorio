@@ -7,7 +7,7 @@ Este es el documento principal donde tengo la **documentación** en latex/pdf de
 
 Para la version de **movil**, es la direccion: https://github.com/alvarogit959/carmeet-phone
 
-Link Drive de los **instaladores como .exe**: https://drive.google.com/drive/folders/1pB5D6lEBgyw6MmiKzaDXcIjlvWkjMGZJ?usp=drive_link
+Link Drive de los **instaladores como .exe**: https://drive.google.com/file/d/1K18HX0eaBssv-6jo7frbRJI2h_7IGXkt/view?usp=drive_link
 
 Si quieres verlo desde Visual studio simplemente usar: **npm run electron:serve**
 
