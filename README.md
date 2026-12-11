@@ -23,7 +23,7 @@ docker compose up -d redis
 
 El servicio escucha en `127.0.0.1:6379` por defecto y persiste sus datos en el volumen `redis-data`. Para usar otro servidor Redis, define `REDIS_URL` antes de iniciar `serverCarmeet.js` (por ejemplo, `redis://127.0.0.1:6379`). Si Redis no está disponible, el servidor sigue atendiendo las peticiones sin cache y registra el error.
 
-Link del **video de la aplicación** funcionando como .exe: https://youtu.be/CoYdliQ5uD4
+Link del **video de la aplicación** funcionando como .exe: https://youtu.be/5htmBA1m7Uw
 
 Lanzar los dos exe al mismo tiempo puede ser incompatible al usar tecnologías como mapbox que solo permiten una request al mismo tiempo en la versión gratuita.
 
