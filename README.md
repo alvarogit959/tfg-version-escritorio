@@ -13,15 +13,15 @@ Si quieres verlo desde Visual studio simplemente usar: **npm run electron:serve*
 
 ### Cache Redis
 
-Redis cachea las respuestas GET de `/events`, `/forum` y `/routes` durante 60 segundos. Las escrituras de esas funcionalidades invalidan la cache correspondiente.
+Redis cachea las respuestas GET de `/events`, `/forum` y `/routes` durante 60 segundos.
 
 Para iniciar Redis en Windows con Docker Desktop:
 
-```powershell
+```
 docker compose up -d redis
 ``` 
 
-El servicio escucha en `127.0.0.1:6379` por defecto y persiste sus datos en el volumen `redis-data`. Para usar otro servidor Redis, define `REDIS_URL` antes de iniciar `serverCarmeet.js` (por ejemplo, `redis://127.0.0.1:6379`). Si Redis no está disponible, el servidor sigue atendiendo las peticiones sin cache y registra el error.
+El servicio escucha en `127.0.0.1:6379` guarda los datos en `redis-data`.
 
 Link del **video de la aplicación** funcionando como .exe: https://youtu.be/5htmBA1m7Uw
 
