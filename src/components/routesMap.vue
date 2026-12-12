@@ -174,7 +174,7 @@
 
       <!-- Map -->
       <div class="map-wrapper">
-        <!-- Ubicación filter -->
+        <!-- Ubicación filter 
         <div class="filters-container">
           <div class="filter-group">
             <button class="filter-btn" @click="toggleUbicacion">
@@ -202,7 +202,7 @@
               @input="updateRangeFilter"
             >
           </div>
-        </div>
+        </div> -->
 
         <div id="routes-map"></div>
       </div>
@@ -1509,18 +1509,7 @@ async shareRouteByGmail() {
   line-height: 1.3;
 }
 
-/* Ubicación filter styles */
-.filters-container {
-  position: absolute;
-  top: 0.5rem;
-  left: 0.5rem;
-  z-index: 5;
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  align-items: center;
-}
+
 
 .filter-group {
   position: relative;
