@@ -228,6 +228,7 @@
                       Chat del evento
                     </button>
                     <button
+                      v-if="currentUser"
                       type="button"
                       class="btn-primary chat-event-btn"
                       @click="openSharePopup"

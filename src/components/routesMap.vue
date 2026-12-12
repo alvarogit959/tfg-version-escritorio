@@ -59,6 +59,7 @@
 
           <div class="route-share-actions">
             <button
+            v-if="currentUser"
               type="button"
               class="route-share-btn"
               @click="openSharePopup"
@@ -305,7 +306,6 @@ export default {
         });
       } catch (error) {
         console.error(error);
-        this.showNotification(error.message, "error");
       } finally {
         this.loading = false;
       }
@@ -326,7 +326,6 @@ export default {
           route = await apiJson(`/routes/${encodeURIComponent(routeId)}`);
         } catch (error) {
           console.error("Error opening shared route:", error);
-          this.showNotification(error.message || "No se pudo abrir la ruta", "error");
           return;
         }
       }
@@ -337,7 +336,6 @@ export default {
     openSharePopup() {
       if (!this.routeDetail) return;
       if (!this.currentUser) {
-        this.showNotification("Debes iniciar sesión para compartir rutas", "error");
         return;
       }
       this.showSharePopup = true;
@@ -408,7 +406,6 @@ export default {
         this.shareChats = [...groupChats, ...friendChats, ...eventChats];
       } catch (error) {
         console.error("Error loading chats for sharing route:", error);
-        this.showNotification(error.message || "Error cargando los chats", "error");
       } finally {
         this.shareLoading = false;
       }
@@ -476,10 +473,10 @@ export default {
         });
 
         this.closeSharePopup();
-        this.showNotification("Ruta compartida correctamente", "success");
+        
       } catch (error) {
         console.error("Error sharing route:", error);
-        this.showNotification(error.message || "Error al compartir la ruta", "error");
+        
       } finally {
         this.sendingTo = null;
       }
@@ -497,10 +494,8 @@ export default {
           this.copyButtonClicked = false;
           this.copyResetTimer = null;
         }, 2000);
-        this.showNotification("Información copiada", "success");
       } catch (error) {
         console.error("Error copying route information:", error);
-        this.showNotification("No se pudo copiar la información", "error");
       }
     },
 //SHARE IN GMAIL ROUTE
@@ -521,18 +516,9 @@ async shareRouteByGmail() {
 
     await window.electronAPI.openExternal(gmailUrl.toString());
 
-    this.showNotification(
-      "Abriendo Gmail",
-      "success"
-    );
 
   } catch (error) {
     console.error("Error opening Gmail:", error);
-
-    this.showNotification(
-      "No se pudo abrir Gmail",
-      "error"
-    );
   }
 },
 
@@ -560,10 +546,8 @@ async shareRouteByGmail() {
           this.selectedRouteId = this.routes[0]?._id || null;
         }
         this.drawSelectedRoute();
-        this.showNotification("Ruta eliminada", "success");
       } catch (error) {
         console.error(error);
-        this.showNotification(error.message, "error");
       }
     },
 
@@ -858,7 +842,6 @@ async shareRouteByGmail() {
         const data = await response.json();
 
         if (!data.features.length) {
-          this.showNotification("Ubicación no encontrada", "error");
           return;
         }
 
@@ -885,13 +868,11 @@ async shareRouteByGmail() {
         this.manualLocation = "";
       } catch (error) {
         console.error(error);
-        this.showNotification("Error buscando ubicación", "error");
       }
     },
 
     activateGPS() {
       if (!this.map) {
-        this.showNotification("Mapa no inicializado", "error");
         return;
       }
 
@@ -915,12 +896,10 @@ async shareRouteByGmail() {
             .addTo(this.map);
 
           this.updateRangeFilter();
-          this.showNotification("Ubicación GPS obtenida", "success");
           this.showUbicacion = false;
         },
         (error) => {
           console.warn("GPS falló:", error);
-          this.showNotification("No se pudo obtener la ubicación", "error");
           this.showUbicacion = false;
         },
         {
@@ -1054,14 +1033,7 @@ async shareRouteByGmail() {
       });
     },
 
-    showNotification(message, type) {
-      this.notification = message;
-      this.notificationClass = type;
-      setTimeout(() => {
-        this.notification = "";
-        this.notificationClass = "";
-      }, 3500);
-    },
+    
   },
 };
 </script>
@@ -1687,15 +1659,6 @@ async shareRouteByGmail() {
   font-size: 0.9rem;
 }
 
-.notification.success {
-  background: rgba(76, 175, 80, 0.3);
-  color: #c8f5c8;
-}
-
-.notification.error {
-  background: rgba(244, 67, 54, 0.35);
-  color: #ffccbc;
-}
 
 @media (max-width: 700px) {
   .routes-layout {
