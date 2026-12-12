@@ -7,23 +7,23 @@ Este es el documento principal donde tengo la **documentación** en latex/pdf de
 
 Para la version de **movil**, es la direccion: https://github.com/alvarogit959/carmeet-phone
 
-Link Drive de los **instaladores como .exe**: https://drive.google.com/drive/folders/1pB5D6lEBgyw6MmiKzaDXcIjlvWkjMGZJ?usp=drive_link
+Link Drive de los **instaladores como .exe**: https://drive.google.com/file/d/1K18HX0eaBssv-6jo7frbRJI2h_7IGXkt/view?usp=drive_link
 
 Si quieres verlo desde Visual studio simplemente usar: **npm run electron:serve**
 
 ### Cache Redis
 
-Redis cachea las respuestas GET de `/events`, `/forum` y `/routes` durante 60 segundos. Las escrituras de esas funcionalidades invalidan la cache correspondiente.
+Redis cachea las respuestas GET de `/events`, `/forum` y `/routes` durante 60 segundos.
 
 Para iniciar Redis en Windows con Docker Desktop:
 
-```powershell
+```
 docker compose up -d redis
 ``` 
 
-El servicio escucha en `127.0.0.1:6379` por defecto y persiste sus datos en el volumen `redis-data`. Para usar otro servidor Redis, define `REDIS_URL` antes de iniciar `serverCarmeet.js` (por ejemplo, `redis://127.0.0.1:6379`). Si Redis no está disponible, el servidor sigue atendiendo las peticiones sin cache y registra el error.
+El servicio escucha en `127.0.0.1:6379` guarda los datos en `redis-data`.
 
-Link del **video de la aplicación** funcionando como .exe: https://youtu.be/CoYdliQ5uD4
+Link del **video de la aplicación** funcionando como .exe: https://youtu.be/5htmBA1m7Uw
 
 Lanzar los dos exe al mismo tiempo puede ser incompatible al usar tecnologías como mapbox que solo permiten una request al mismo tiempo en la versión gratuita.
 
